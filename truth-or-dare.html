@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>真心话大冒险</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Arial', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .container { background: white; border-radius: 20px; padding: 40px; max-width: 500px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        h1 { text-align: center; color: #667eea; margin-bottom: 30px; font-size: 32px; }
+        .section { margin-bottom: 30px; }
+        .section-title { font-size: 18px; color: #333; margin-bottom: 15px; font-weight: bold; }
+        .player-select { display: flex; align-items: center; gap: 15px; }
+        .player-select input { flex: 1; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; }
+        .btn { padding: 12px 24px; background: #667eea; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; transition: all 0.3s; }
+        .btn:hover { background: #5568d3; transform: translateY(-2px); }
+        .btn:active { transform: translateY(0); }
+        .switch-container { display: flex; align-items: center; gap: 15px; justify-content: center; }
+        .switch { position: relative; display: inline-block; width: 60px; height: 34px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ff6b6b; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 26px; width: 26px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #51cf66; }
+        input:checked + .slider:before { transform: translateX(26px); }
+        .mode-label { font-size: 18px; font-weight: bold; min-width: 80px; }
+        .mode-label.truth { color: #ff6b6b; }
+        .mode-label.dare { color: #51cf66; }
+        .start-btn { width: 100%; padding: 16px; font-size: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); margin-top: 10px; }
+        .result { background: #f8f9fa; border-radius: 12px; padding: 25px; text-align: center; min-height: 150px; display: flex; flex-direction: column; justify-content: center; }
+        .result-player { font-size: 24px; color: #667eea; font-weight: bold; margin-bottom: 15px; }
+        .result-question { font-size: 18px; color: #333; line-height: 1.6; }
+        .hidden { display: none; }
+        .player-count { color: #667eea; font-weight: bold; font-size: 18px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 真心话大冒险</h1>
+
+        <div class="section">
+            <div class="section-title">选择人数 (1-10人)</div>
+            <div class="player-select">
+                <input type="number" id="playerCount" min="1" max="10" value="4" placeholder="输入人数">
+                <button class="btn" onclick="setPlayers()">确定人数</button>
+            </div>
+            <div id="playerInfo" class="player-count hidden"></div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">选择模式</div>
+            <div class="switch-container">
+                <span class="mode-label truth" id="truthLabel">真心话</span>
+                <label class="switch">
+                    <input type="checkbox" id="modeSwitch">
+                    <span class="slider"></span>
+                </label>
+                <span class="mode-label dare" id="dareLabel">大冒险</span>
+            </div>
+        </div>
+
+        <div class="section">
+            <button class="btn start-btn" onclick="startGame()">🎲 开始游戏</button>
+        </div>
+
+        <div id="result" class="result hidden">
+            <div class="result-player" id="selectedPlayer"></div>
+            <div class="result-question" id="question"></div>
+        </div>
+    </div>
+
+    <script>
+        let totalPlayers = 0;
+        const truthQuestions = ["你现在对在场的谁有好感？","你觉得在场谁最性感？","你幻想过和在场的谁接吻吗？","你最想和在场的谁单独相处？","你对在场的谁有过不纯洁的想法？","你会和在场的谁发生一夜情？","你最想看到在场谁的裸照？","你偷偷看过在场谁的身材吗？","你觉得在场谁的身材最好？","你想和在场的谁一起洗澡吗？","你做梦梦到过和在场谁亲热吗？","你会接受在场谁的表白？","你最想和在场谁谈恋爱？","你愿意为在场的谁出轨吗？","你嫉妒过在场的谁吗？为什么？","你暗恋在场的人多久了？","你有没有偷偷关注在场某人的社交媒体？","你会为了在场的谁和现任分手吗？","你觉得在场谁最适合当炮友？","你想和在场的谁来一场激情？","你的初吻是怎么没的？详细描述","你最刺激的性经历是什么？","你在哪些奇怪的地方做过爱？","你试过最疯狂的体位是什么？","你有过几个性伴侣？","你最短的一段关系维持了多久？","你劈腿过吗？同时和几个人在一起？","你被劈腿过吗？怎么发现的？","��出轨过吗？和谁？","你被出轨过吗？原谅了吗？","你和前任分手的真正原因是什么？","你还爱着你的前任吗？","你会和前任复合吗？","你后悔和前任分手吗？","你恨你的前任吗？","你删除过前任的联系方式吗？","你还保留着前任的照片吗？","你会在深夜想起前任吗？","你看到前任的朋友圈会有什么感觉？","你知道前任现在的情况吗？","你介意现任和前任联系吗？","你会偷看现任/前任的手机吗？","你查过伴侣的手机吗？发现了什么？","你在手机里藏过什么秘密？","你有小号吗？用来干什么？","你的手机里有不能让别人看的东西吗？","你删除过和谁的聊天记录？为什么？","你有过网恋吗？见面了吗？","你在网上撩过陌生人吗？","你发过私密照片给别人吗？","你收到过别人的私密照片吗？","你在社交软件上约过人吗？","你用过约会软件吗？约到过吗？","你有过一夜情吗？几次？","你最快多久和一个人上床？","你会和刚认识的人发生关系吗？","你酒后乱性过吗？","你后悔过和谁上床吗？","你做过最下流的事是什么？","你有什么不可告人的性癖好？","你看过什么类型的片子？","你有收藏过小电影吗？","你一个人的时候会做什么？","你在公共场合做过亲密的事吗？","你在车里做过吗？","你在电影院做过吗？","你在KTV做过吗？","你在办公室做过吗？","你在学校做过吗？","你在户外做过吗？","你试过3P吗？","你想尝试多人运动吗？","你能接受开放式关系吗？","你能接受换妻/换夫游戏吗？","你幻想过和多个人一起吗？","你有过同性之间的亲密接触吗？","你对同性有过性幻想吗？","你会尝试同性恋吗？","你亲过同性吗？","你想看在场的两个人接吻吗？","你想看在场的谁脱衣服？","你愿意在大家面前脱衣服吗？","你穿过最性感的衣服是什么？","你在床上最喜欢什么姿势？","你喜欢主动还是被动？","你喜欢温柔的还是粗暴的？","你能接受SM吗？","你试过角色扮演吗？","你有什么特殊的性幻想？","你幻想过被强迫吗？","你幻想过强迫别人吗？","你在做的时候会叫吗？","你最敏感的部位是哪里？","你喜欢被亲哪里？","你喜欢被摸哪里？","你试过用道具吗？","你有情趣用品吗？","你最想尝试什么新玩法？","你能坚持多久？","你试过一晚几次？","你的性欲强吗？","你多久需要一次？","你会为了性而妥协吗？","你因为性不和谐分手过吗？","你觉得性重要还是感情重要？","你能接受无性婚姻吗？","你能接受柏拉图式恋爱吗？","你看重对方的性能力吗？","你在意对方的性经验吗？","你在意对方的过去吗？","你能接受对方有很多前任吗？","你会问对方的性史吗？","你会如实告诉对方你的过去吗？","你对现任撒过什么谎？","你背着现任做过什么事？","你在恋爱中出过轨吗？","你暧昧过几个人？","你脚踏几条船过？","你同时喜欢过几个人？","你为了上位做过什么？","你用身体换取过什么吗？","你被潜规则过吗？","你潜规则过别人吗？","你睡过上司吗？","你睡过下属吗？","你和同事有过关系吗？","你和客户有过关系吗？","你因为利益和人上床过吗？","你收过别人的钱吗？","你给过别人钱吗？","你包养过别人吗？","你被包养过吗？","你当过小三吗？","你的伴侣当过小三吗？","你抢过别人的男/女朋友吗？","你的男/女朋友被抢过吗？","你喜欢过朋友的对象吗？","你和朋友的对象有过暧昧吗？","你背叛过朋友吗？","你为了爱情抛弃过朋友吗？","你和朋友喜欢过同一个人吗？","你们为了一个人翻脸过吗？","你嫉妒过朋友的感情吗？","你希望朋友分手过吗？","你在朋友面前装过吗？","你在背后说过朋友坏话吗？","你利用过朋友吗？","你欺骗过朋友吗？","你偷过朋友的东西吗？","你暗恋过朋友吗？","你对朋友有过非分之想吗？","你想过和朋友上床吗？","你和朋友上过床吗？","你和闺蜜/兄弟共享过伴侣吗？","你介意和朋友共享伴侣吗？","你最见不得光的秘密是什么？","你做过最不要脸的事是什么？","你为了得到想要的做过什么？","你出卖过自己吗？","你出卖过别人吗？","你陷害过别人吗？","你报复过谁吗？怎么报复的？","你最恨谁？为什么？","你诅咒过谁吗？","你伤害过谁吗？","你最对不起谁？","你欠谁一个道歉？","你想报复谁？","你有什么不可告人的目的？","你为了钱做过什么？","你能为了钱出卖什么？","你的底线是什么？","你能为了上位做什么？","你牺牲过什么来获得成功？","你靠什么不正当手段得到过东西？","你贿赂过谁吗？","你被贿赂过吗？","你走过后门吗？","你有什么见不得人的收入来源？","你偷过东西吗？","你抢过东西吗？","你骗过钱吗？","你被骗过钱吗？","你欠过钱不还吗？","你借过钱不还吗？","你赌博过吗？输了多少？","你最穷的时候��过什么？","你为了钱和不喜欢的人在一起过吗？","你看重对方的经济条件吗？","你会为了钱结婚吗？","你会为了钱离婚吗？","你出轨会选择有钱的还是真爱？","你背叛过谁的信任？","你泄露过别人的秘密吗？","你传播过谣言吗？","你造谣过吗？","你诽谤过谁吗？","你陷害过谁吗？","你栽赃过谁吗？","你最阴暗的想法是什么？","你最变态的幻想是什么？","你有反社会人格吗？","你有暴力倾向吗？","你打过人吗？","你被家暴过吗？","你家暴过别人吗？"];
+        const dareQuestions = ["亲吻在场你最喜欢的人的嘴唇","和在场指定的人舌吻30秒","坐在在场某人的腿上保持5分钟","让在场某人坐在你腿上5分钟","脱掉一件衣服","脱掉上衣保持到游戏结束","只穿内衣玩下一轮","让在场的人在你身上写字","让在场某人在你身上画画","展示你的内衣给大家看","给在场某人一个法式热吻","亲吻在场某人的脖子","咬在场某人的耳朵","舔在场某人的脸","让在场某人舔你的脸","和在场某人拥抱并摸对方的屁股","让在场某人摸你的胸/胸肌","摸在场某人的大腿","让在场某人摸你的大腿","和在场某人贴身慢舞3分钟","给在场某人跳一段脱衣舞","表演一段性感舞蹈","模仿做爱的动作和声音","模仿高潮的表情和声音","用最骚的姿势拍一张照片","摆一个最性感的姿势保持1分钟","学AV女优/男优叫床","表演一段激情戏","和在场某人演一段床戏","躺在地上让在场某人骑在你身上","让在场某人压在你身上","和在场某人玩69姿势（穿衣服）","给在场某人做人工呼吸","和在场某人嘴对嘴传递食物","用嘴喂在场某人喝水","让在场某人用嘴喂你喝水","舔在场某人的手指","让在场某人舔你的手指","吸在场某人的脖子留下吻痕","让在场某人在你脖子上留吻痕","咬在场某人的嘴唇","让在场某人咬你的嘴唇","和在场某人交换口水","和在场某人共饮一杯酒","和在场某人玩国王游戏","和在场某人玩真心话大冒险（私密版）","和在场某人单独进房间5分钟","和在场某人在黑暗中待5分钟","蒙眼让在场某人对你做任何事","让在场某人蒙眼你对TA做任何事","被在场所有人轮流亲一下","亲在场所有人一下","给在场每个人一个拥抱并摸屁股","让在场每个人摸你一下","脱到只剩内衣让大家欣赏","展示你身上最性感的部位","展示你的纹身/疤痕","让大家摸你的腹肌/马甲线","秀你的胸肌/胸","展示你的翘臀","做一个最撩人的表情","说一句最骚的话","用最色情的语气说我想要","呻吟10秒","发出你做爱时的声音","模仿你高潮时的样子","描述你最刺激的性经历","详细描述你的性幻想","说出你最想尝试的性姿势","说出你的性癖好","承认你最变态的想法","说出你手机里的秘密","展示你的浏览记录","展示你的搜索记录","展示你收藏的小电影","展示你的私密照片","发一张你的裸照到群里（可以打码）","给在场某人发你的私密照","让在场某人给你拍私密照","拍一张暴露的照片","拍一张性感的照片发朋友圈","换上最性感的衣服","穿上情趣内衣展示","戴上情趣用品","展示你的情趣玩具","描述你如何使用情趣用品","给大家表演如何自慰","描述你的第一次性经历","说出你所有性伴侣的名字","说出你最想上的人是谁","说出在场你最想睡的人","承诺和在场某人发生关系","答应在场某人的一个要求","让在场某人对你提一个要求必须答应","做在场某人的奴隶1小时","让在场某人做你的奴隶1小时","给在场某人当一天男/女朋友","和在场某人假装情侣秀恩爱","和在场某人玩角色扮演","扮演在场某人的性幻想对象","满足在场某人的一个愿望","被在场某人惩罚","惩罚在场某人","打在场某人的屁股10下","让在场某人打你屁股10下","被在场某人绑起来","绑住在场某人","给在场某人戴项圈","被在场某人牵着走","爬到在场某人面前叫主人","让在场某人跪在你面前","舔在场某人的鞋","让在场某人舔你的脚","给在场某人舔脚趾","让在场某人舔你的脚趾","闻在场某人的袜子","让在场某人闻你的袜子","脱掉在场某人的袜子","让在场某人脱你的衣服","脱掉在场某人的上衣","解开在场某人的裤子","让在场某人解开你的衣服","和在场某人互相脱衣服","和在场某人一起洗澡（穿泳衣）","给在场某人搓背","让在场某人给你搓澡","和在场某人共浴","给在场某人按摩全身","让在场某人给你按摩","按摩在场某人的敏感部位","让在场某人按摩你的敏感部位","给在场某人做SPA","舔在场某人的腋下","让在场某人舔你的腋下","闻在场某人的体味","让在场某人闻你的体味","和在场某人交换内衣","穿上在场某人的内衣","让在场某人穿你的内衣","和在场某人一起睡一晚","和在场某人同床共枕","搂着在场某人睡觉","让在场某人抱着你睡","和在场某��接吻直到下一轮","和在场某人保持身体接触到游戏结束","坐在在场某人怀里玩游戏","让在场某人坐你怀里","和在场某人十指紧扣到游戏结束","牵着在场某人的手","搂着在场某人的腰","让在场某人搂着你","把头靠在在场某人肩上","让在场某人靠在你肩上","躺在在场某人腿上","让在场某人躺你腿上","给在场某人膝枕","趴在在场某人身上","让在场某人趴在你身上","和在场某人面对面坐着","和在场某人背对背坐着","和在场某人侧身相拥","和在场某人拥抱到游戏结束","亲在场某人的手","让在场某人亲你的手","亲在场某人的脚","让在场某人亲你的脚","给在场某人舔冰淇淋","让在场某人给你舔冰淇淋","和在场某人共吃一根香蕉","和在场某人共吃一个棒棒糖","用嘴咬住食物让在场某人吃","让在场某人用嘴喂你","喝在场某人喝过的水","让在场某人喝你喝过的水","和在场某人共用一个杯子","和在场某人共用一双筷子","吃在场某人吃剩的食物","让在场某人吃你吃剩的","和在场某人玩真心话大冒险升级版","和在场所有人玩国王游戏","接受在场所有人的惩罚","惩罚在场所有人","做在场所有人的奴隶","让在场所有人做你的奴隶","满足在场所有人一个要求","让在场所有人满足你一个要求","和在场所有人接吻","让在场所有人亲你","被在场所有人摸一遍","摸在场所有人一遍","给在场所有人按摩","让在场所有人给你按摩","给在场所有人表演脱衣舞","给在场所有人展示身材","脱光给在场所有人看（可穿内衣）","让在场所有人脱给你看","和在场所有异性接吻","和在场所有同性接吻","亲在场所有人的脸","让在场所有人亲你的脸","抱在场所有人","让在场所有人抱你","给在场所有人一个飞吻","对在场所有人说我爱你","向在场所有人表白","接受在场所有人的表白","和在场所有人玩叠罗汉","做在场所有人的坐垫","让在场所有人坐在你身上"];
+
+        function setPlayers() {
+            const input = document.getElementById('playerCount');
+            const count = parseInt(input.value);
+            if (count >= 1 && count <= 10) {
+                totalPlayers = count;
+                document.getElementById('playerInfo').textContent = `当前人数：${totalPlayers}人`;
+                document.getElementById('playerInfo').classList.remove('hidden');
+            } else {
+                alert('请输入1-10之间的数字！');
+            }
+        }
+
+        function startGame() {
+            if (totalPlayers === 0) {
+                alert('请先设置人数！');
+                return;
+            }
+            const selectedPlayer = Math.floor(Math.random() * totalPlayers) + 1;
+            const isTruth = !document.getElementById('modeSwitch').checked;
+            const questions = isTruth ? truthQuestions : dareQuestions;
+            const question = questions[Math.floor(Math.random() * questions.length)];
+            document.getElementById('selectedPlayer').textContent = `🎯 ${selectedPlayer}号玩家`;
+            document.getElementById('question').textContent = question;
+            document.getElementById('result').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
